@@ -23,7 +23,7 @@ public class GatewayConfigurationLoader implements ApplicationRunner{
     refreshGatewayConfiguration();
   }
 
-  private void refreshGatewayConfiguration() {
+  public void refreshGatewayConfiguration() {
     List<GatewayRoute> routes = managementApiClient.fetchActiveRoutes();
 
     for(GatewayRoute route : routes) {
