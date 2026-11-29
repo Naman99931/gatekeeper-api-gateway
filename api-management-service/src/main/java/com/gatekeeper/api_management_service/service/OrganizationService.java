@@ -17,6 +17,7 @@ import com.gatekeeper.api_management_service.entity.ManagementUser;
 import com.gatekeeper.api_management_service.entity.Organization;
 import com.gatekeeper.api_management_service.entity.OrganizationStatus;
 import com.gatekeeper.api_management_service.entity.Role;
+import com.gatekeeper.api_management_service.event.GatewayConfigurationEventService;
 import com.gatekeeper.api_management_service.repository.ManagementUserRepository;
 import com.gatekeeper.api_management_service.repository.OrganizationRepository;
 import com.gatekeeper.api_management_service.repository.RoleRepository;
@@ -30,16 +31,18 @@ public class OrganizationService {
     private ManagementUserRepository managementUserRepository;
     private RoleRepository roleRepository;
     private PasswordEncoder passwordEncoder;
+    private final GatewayConfigurationEventService configurationEventService;
 
     public OrganizationService(OrganizationRepository organizationRepository,
                                ManagementUserRepository managementUserRepository,
                                RoleRepository roleRepository,
-                               PasswordEncoder passwordEncoder, TenantContext tenantContext) {
+                               PasswordEncoder passwordEncoder, TenantContext tenantContext, GatewayConfigurationEventService configurationEventService) {
                                  this.organizationRepository = organizationRepository;
                                  this.managementUserRepository = managementUserRepository;
                                  this.roleRepository = roleRepository;
                                  this.passwordEncoder = passwordEncoder;
                                  this.tenantContext = tenantContext;
+                                 this.configurationEventService = configurationEventService;
                                }
 
     @Transactional
@@ -84,6 +87,8 @@ public class OrganizationService {
         organization.setSlug(organizationRequest.getSlug());
         organization.setUpdatedAt(LocalDateTime.now());
         organizationRepository.save(organization);
+
+        configurationEventService.publishEvent("ORGANIZATION UPDATED", null, organization.getId(), null);
         return OrganizationResponse.fromEntity(organization);
     }
 
@@ -101,6 +106,8 @@ public class OrganizationService {
         organization.setStatus(request.getStatus());
         organization.setUpdatedAt(LocalDateTime.now());
         organizationRepository.save(organization);
+
+        configurationEventService.publishEvent("ORGANIZATION STATUS UPDATED", null, organization.getId(), null);
         return OrganizationResponse.fromEntity(organization);
     }
 
@@ -113,6 +120,8 @@ public class OrganizationService {
         organization.setStatus(OrganizationStatus.DELETED);
         organization.setUpdatedAt(LocalDateTime.now());
         organizationRepository.save(organization);
+
+        configurationEventService.publishEvent("ORGANIZATION DELETED", null, organization.getId(), null);
         return OrganizationResponse.fromEntity(organization);
     }
 
@@ -192,6 +201,8 @@ public class OrganizationService {
         organization.setName(request.getName());
         organization.setUpdatedAt(LocalDateTime.now());
         organizationRepository.save(organization);
+
+        configurationEventService.publishEvent("ORGANIZATION UPDATED", null, organization.getId(), null);
         return OrganizationResponse.fromEntity(organization);
     }
 

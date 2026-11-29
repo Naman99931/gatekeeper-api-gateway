@@ -25,6 +25,7 @@ import com.gatekeeper.api_management_service.entity.Organization;
 import com.gatekeeper.api_management_service.entity.OrganizationStatus;
 import com.gatekeeper.api_management_service.entity.RouteConfigurationVersion;
 import com.gatekeeper.api_management_service.entity.RouteHeaderRule;
+import com.gatekeeper.api_management_service.event.GatewayConfigurationEventService;
 import com.gatekeeper.api_management_service.exception.ApiException;
 import com.gatekeeper.api_management_service.repository.ApiRouteRepository;
 import com.gatekeeper.api_management_service.repository.AuditRepository;
@@ -43,14 +44,16 @@ public class RouteService {
   private final ObjectMapper objectMapper;
   private final RouteConfigurationRepository versionRepository;
   private final AuditRepository auditRecordRepository;
+  private final GatewayConfigurationEventService configurationEventService;
 
-  public RouteService(ApiRouteRepository apiRouteRepository, TenantContext tenantContext, AuditService auditService, ObjectMapper objectMapper, RouteConfigurationRepository versionRepository, AuditRepository auditRecordRepository) {
+  public RouteService(ApiRouteRepository apiRouteRepository, TenantContext tenantContext, AuditService auditService, ObjectMapper objectMapper, RouteConfigurationRepository versionRepository, AuditRepository auditRecordRepository, GatewayConfigurationEventService configurationEventService) {
     this.apiRouteRepository = apiRouteRepository;
     this.tenantContext = tenantContext;
     this.auditService = auditService;
     this.objectMapper = objectMapper;
     this.versionRepository = versionRepository;
     this.auditRecordRepository = auditRecordRepository;
+    this.configurationEventService = configurationEventService;
   }
 
 
@@ -79,6 +82,8 @@ public class RouteService {
     auditService.record(organization, "CREATE_ROUTE",
             "API_ROUTE", route.getRouteId(), startedAt,
             "Route configuration version 1 created");
+
+    configurationEventService.publishEvent("CREATED", route.getRouteId(), organization.getId(), route.getConfigurationVersion());
     return RouteResponse.from(route);
   }
 
@@ -116,6 +121,7 @@ public class RouteService {
             route.getRouteId(), startedAt, "Route configuration version " +
                     route.getConfigurationVersion() + " created");
 
+    configurationEventService.publishEvent("UPDATED", route.getRouteId(), organization.getId(), route.getConfigurationVersion());
     return RouteResponse.from(route);
   }
 
@@ -137,6 +143,7 @@ public class RouteService {
     auditService.record(organization, action, "API_ROUTE", route.getRouteId(), startedAt,
             "Route configuration version " + route.getConfigurationVersion() + " created");
 
+    configurationEventService.publishEvent(changeType, route.getRouteId(), organization.getId(), route.getConfigurationVersion());
     return RouteResponse.from(route);
   }
 
@@ -153,6 +160,7 @@ public class RouteService {
     auditService.record(organization, "DELETE_ROUTE", "API_ROUTE", route.getRouteId(), startedAt,
             "Final configuration saved as version " + route.getConfigurationVersion());
 
+    configurationEventService.publishEvent("DELETED", route.getRouteId(), organization.getId(), route.getConfigurationVersion());
     apiRouteRepository.delete(route);
   }
 
