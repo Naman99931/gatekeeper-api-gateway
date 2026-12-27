@@ -4,18 +4,20 @@ import java.util.List;
 
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
-import org.springframework.stereotype.Service;
+import org.springframework.stereotype.Component;
 
 import com.gatekeeper.smart_gateway_service.client.ManagementApiClient;
 import com.gatekeeper.smart_gateway_service.dto.GatewayRoute;
 
-@Service 
+@Component  
 public class GatewayConfigurationLoader implements ApplicationRunner{
 
   private final ManagementApiClient managementApiClient;
+  private final RouteRegistry routeRegistry;
 
-  public GatewayConfigurationLoader(ManagementApiClient managementApiClient) {
+  public GatewayConfigurationLoader(ManagementApiClient managementApiClient, RouteRegistry routeRegistry) {
     this.managementApiClient = managementApiClient;
+    this.routeRegistry = routeRegistry;
   }
 
   @Override 
@@ -26,8 +28,6 @@ public class GatewayConfigurationLoader implements ApplicationRunner{
   public void refreshGatewayConfiguration() {
     List<GatewayRoute> routes = managementApiClient.fetchActiveRoutes();
 
-    for(GatewayRoute route : routes) {
-      System.out.println("Route : " + route.getTargetPathPrefix());
-    }
+    routeRegistry.replaceAll(routes);
   }
 }
